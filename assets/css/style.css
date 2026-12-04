@@ -379,6 +379,16 @@ button { font: inherit; cursor: pointer; }
 .member p { margin: 0; font-weight: 600; color: var(--brand); }
 .member .muted { font-weight: 400; color: var(--muted); font-size: .93rem; margin-top: .25rem; }
 
+.commissions { margin-top: 3.5rem; }
+.commissions__title { font-size: 1.3rem; margin-bottom: 1.4rem; text-align: center; }
+.commissions__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1rem; }
+.commission { display: flex; gap: 1rem; align-items: flex-start; padding: 1.2rem 1.3rem; border-radius: var(--radius-sm); background: var(--white); border: 1px solid var(--line); border-left: 3px solid var(--cyan); transition: box-shadow .25s ease, transform .25s ease; }
+.commission:hover { box-shadow: var(--shadow-sm); transform: translateY(-2px); }
+.commission__n { font-family: var(--ff-head); font-weight: 800; font-size: .95rem; color: var(--royal); min-width: 2ch; line-height: 1.45; }
+.commission h4 { font-size: .98rem; font-weight: 700; margin: 0; line-height: 1.4; }
+.commission p { margin: .3rem 0 0; font-size: .92rem; color: var(--muted); }
+.commission--special { background: linear-gradient(120deg, rgba(15,42,115,.06), rgba(32,164,230,.10)); border-left-color: var(--brand); }
+.commission--special .commission__n { color: var(--brand); }
 .organizer { margin-top: 2rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .4rem 1rem; padding: 1.2rem 1.5rem; border-radius: var(--radius); background: var(--soft); border: 1px solid var(--line); text-align: center; }
 .organizer__label { font-family: var(--ff-head); font-weight: 700; font-size: .72rem; letter-spacing: .14em; text-transform: uppercase; color: var(--royal); }
 .organizer strong { font-family: var(--ff-head); color: var(--ink); }
