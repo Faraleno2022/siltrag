@@ -23,6 +23,7 @@
     burger.setAttribute("aria-expanded", String(open));
     burger.setAttribute("aria-label", open ? "Fermer le menu" : "Ouvrir le menu");
     document.body.classList.toggle("menu-open", open);
+    header.classList.toggle("menu-is-open", open);
   }
   burger.addEventListener("click", function () {
     setMenu(burger.getAttribute("aria-expanded") !== "true");
