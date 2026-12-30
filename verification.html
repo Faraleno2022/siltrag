@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <title>Vérification de badge — SILTRAG2027</title>
+  <link rel="icon" type="image/png" href="assets/img/favicon-64.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css?v=2026123003">
+</head>
+<body class="badge-page">
+  <header class="badge-page__header"><a href="index.html"><img src="assets/img/logo-siltrag-blanc.png" alt="SILTRAG — accueil" width="996" height="334"></a></header>
+  <main>
+    <div class="verif" id="verif" role="status">
+      <h1 id="titre">Vérification en cours…</h1>
+      <p id="texte"></p>
+      <div id="fiche" hidden>
+        <img class="verif__photo" id="photo" alt="">
+        <p class="verif__name" id="nom"></p>
+        <dl class="verif__list">
+          <div><dt>Type</dt><dd id="type"></dd></div>
+          <div><dt>Fonction</dt><dd id="fonction"></dd></div>
+          <div><dt>Organisation</dt><dd id="organisation"></dd></div>
+          <div><dt>Pays</dt><dd id="pays"></dd></div>
+          <div><dt>N° d’inscription</dt><dd id="numero"></dd></div>
+          <div><dt>Inscription du</dt><dd id="date"></dd></div>
+        </dl>
+      </div>
+    </div>
+  </main>
+
+  <script src="assets/js/verification.js?v=2026123003"></script>
+</body>
+</html>

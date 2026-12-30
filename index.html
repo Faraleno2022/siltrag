@@ -18,7 +18,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Source+Sans+3:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=2026123002">
+  <link rel="stylesheet" href="assets/css/style.css?v=2026123003">
 
   <script type="application/ld+json">
   {
@@ -626,6 +626,10 @@
               <label>Pays<input type="text" name="pays" required autocomplete="country-name"></label>
               <label>Fonction<input type="text" name="fonction" required autocomplete="organization-title"></label>
             </div>
+            <div class="form__row photo" id="photo-row" hidden>
+              <div class="photo__preview" id="photo-preview" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2c-4.4 0-8 2.5-8 5.5V21h16v-1.5c0-3-3.6-5.5-8-5.5z"/></svg></div>
+              <label>Photo pour votre badge<input type="file" name="photo" id="f-photo" accept="image/jpeg,image/png,image/webp" aria-describedby="photo-help"><span class="photo__help" id="photo-help">Visage de face, bien éclairé et centré. La photo figurera sur votre badge et sur sa page de vérification.</span></label>
+            </div>
           </fieldset>
 
           <fieldset class="form__section">
@@ -669,7 +673,7 @@
 
           <p class="form__error" id="form-error" role="alert" hidden></p>
           <button type="submit" class="btn btn--accent btn--lg btn--block">Envoyer mon inscription</button>
-          <p class="form__hint">Votre logiciel de messagerie s’ouvrira avec l’inscription pré-remplie : il vous restera à l’envoyer.</p>
+          <p class="form__hint" id="form-hint">Votre logiciel de messagerie s’ouvrira avec l’inscription pré-remplie : il vous restera à l’envoyer.</p>
           <div class="form__thanks" id="form-thanks" role="status" tabindex="-1" hidden>
             <p><strong>Merci pour votre inscription !</strong></p>
             <p>Pour la finaliser, envoyez l’e-mail qui vient de s’ouvrir dans votre messagerie. S’il ne s’est pas ouvert, écrivez-nous à <a href="mailto:contact@siltrag.gn">contact@siltrag.gn</a>.</p>
@@ -723,6 +727,6 @@
     </div>
   </footer>
 
-  <script src="assets/js/main.js?v=2026123001" defer></script>
+  <script src="assets/js/main.js?v=2026123003" defer></script>
 </body>
 </html>

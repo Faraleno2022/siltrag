@@ -130,11 +130,79 @@
     });
   });
 
-  /* ---------- Formulaire d'inscription : validation + envoi par messagerie ---------- */
+  /* ---------- Formulaire d'inscription ----------
+     Si l'API (dossier api/, PHP) répond, l'inscription est enregistrée en ligne et donne un badge.
+     Sinon (hébergement sans PHP), le formulaire ouvre la messagerie du visiteur. */
   var errorBox = document.getElementById("form-error");
   var thanks = document.getElementById("form-thanks");
 
+  var submitBtn = form.querySelector('button[type="submit"]');
+  var photoInput = document.getElementById("f-photo");
+  var photoPreview = document.getElementById("photo-preview");
+  var photoBlob = null;
+  var online = fetch("api/inscription.php", { cache: "no-store" })
+    .then(function (r) { return r.json(); })
+    .then(function (d) { return d.disponible === true; })
+    .catch(function () { return false; });
+  online.then(function (ok) {
+    if (!ok) return;
+    document.getElementById("photo-row").hidden = false;
+    photoInput.required = true;
+    document.getElementById("form-hint").textContent =
+      "Après l’envoi, vous téléchargerez votre badge avec code QR et recevrez une confirmation par e-mail.";
+  });
+
+  function showError(text) {
+    errorBox.textContent = text;
+    errorBox.hidden = false;
+  }
+
+  /* Photo : recadrage 4:5 (centré, légèrement vers le haut) et réduction avant l'envoi */
+  var photoJob = 0;
+  photoInput.addEventListener("change", function () {
+    var file = photoInput.files[0];
+    var job = ++photoJob;
+    photoBlob = null;
+    photoPreview.style.backgroundImage = "";
+    photoPreview.classList.remove("has-photo");
+    if (!file) return;
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      URL.revokeObjectURL(url);
+      if (job !== photoJob) return;
+      var w = Math.min(img.naturalWidth, img.naturalHeight * 0.8);
+      var h = w / 0.8;
+      if (w < 240) return refusePhoto("Cette photo est trop petite. Choisissez une image d’au moins 240 × 300 pixels.");
+      var c = document.createElement("canvas");
+      c.width = 640; c.height = 800;
+      var g = c.getContext("2d");
+      g.fillStyle = "#fff";
+      g.fillRect(0, 0, 640, 800);
+      g.drawImage(img, (img.naturalWidth - w) / 2, (img.naturalHeight - h) * 0.3, w, h, 0, 0, 640, 800);
+      c.toBlob(function (b) {
+        if (job !== photoJob) return;
+        photoBlob = b;
+        photoPreview.style.backgroundImage = "url(" + c.toDataURL("image/jpeg", 0.8) + ")";
+        photoPreview.classList.add("has-photo");
+        clearInvalid(photoInput);
+        errorBox.hidden = true;
+      }, "image/jpeg", 0.88);
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      if (job === photoJob) refusePhoto("Cette image ne peut pas être lue. Choisissez une photo au format JPG, PNG ou WebP.");
+    };
+    img.src = url;
+  });
+  function refusePhoto(text) {
+    photoInput.value = "";
+    setInvalid(photoInput, true);
+    showError(text);
+  }
+
   function isValid(f) {
+    if (f.type === "file") return !!photoBlob;
     if (f.type === "radio") return !!form.querySelector('input[name="' + f.name + '"]:checked');
     if (f.type === "checkbox") return f.checked;
     var v = f.value.trim();
@@ -163,13 +231,53 @@
       if (!ok && !firstInvalid) firstInvalid = f;
     });
     if (firstInvalid) {
-      errorBox.textContent = "Merci de compléter ou de corriger les champs signalés en rouge.";
-      errorBox.hidden = false;
+      showError("Merci de compléter ou de corriger les champs signalés en rouge.");
       firstInvalid.focus();
       return;
     }
     errorBox.hidden = true;
+    submitBtn.disabled = true;
+    online.then(function (ok) {
+      if (ok && !photoBlob) { // l'API a répondu entre la validation et l'envoi
+        submitBtn.disabled = false;
+        setInvalid(photoInput, true);
+        showError("Merci d’ajouter votre photo pour le badge.");
+        return;
+      }
+      if (ok) return sendOnline();
+      submitBtn.disabled = false;
+      sendByMail();
+    });
+  });
 
+  function sendOnline() {
+    var label = submitBtn.textContent;
+    submitBtn.textContent = "Envoi en cours…";
+    var d = new FormData(form);
+    d.set("photo", photoBlob, "photo.jpg");
+    fetch("api/inscription.php", { method: "POST", body: d })
+      .then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }); })
+      .then(function (res) {
+        if (res.status === 201) {
+          window.location.href = "badge.html?t=" + res.data.jeton + "&envoi=" + (res.data.email_envoye ? "ok" : "sans-mail");
+          return;
+        }
+        (res.data.champs || []).forEach(function (name) {
+          form.querySelectorAll('[name="' + name + '"]').forEach(function (el) { setInvalid(el, true); });
+        });
+        restore(res.data.erreur || "Votre inscription n’a pas pu être enregistrée. Réessayez dans quelques minutes.");
+      })
+      .catch(function () {
+        restore("L’envoi a échoué. Vérifiez votre connexion internet, puis réessayez.");
+      });
+    function restore(text) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = label;
+      showError(text);
+    }
+  }
+
+  function sendByMail() {
     var d = new FormData(form);
     function val(name) { return (d.get(name) || "").trim() || "-"; }
     var subject = "Inscription SILTRAG 2027 — " + val("type") + " — " + val("nom");
@@ -200,6 +308,11 @@
       "&body=" + encodeURIComponent(body);
     thanks.hidden = false;
     thanks.focus();
+  }
+
+  // Retour arrière depuis la page du badge : le bouton redevient utilisable.
+  window.addEventListener("pageshow", function (e) {
+    if (e.persisted) { submitBtn.disabled = false; submitBtn.textContent = "Envoyer mon inscription"; }
   });
 
   /* ---------- Année du pied de page ---------- */
