@@ -114,32 +114,56 @@
     reveals.forEach(function (el) { el.classList.add("is-visible"); });
   }
 
-  /* ---------- Boutons qui pré-sélectionnent le profil du formulaire ---------- */
-  var typeSelect = document.getElementById("f-type");
-  document.querySelectorAll("a[data-type]").forEach(function (a) {
+  /* ---------- Boutons qui pré-remplissent le formulaire ---------- */
+  var form = document.getElementById("contact-form");
+  function checkRadio(name, value) {
+    form.querySelectorAll('input[name="' + name + '"]').forEach(function (r) {
+      if (r.value === value) { r.checked = true; clearInvalid(r); }
+    });
+  }
+  document.querySelectorAll("a[data-type], a[data-b2b], a[data-note]").forEach(function (a) {
     a.addEventListener("click", function () {
-      var v = a.getAttribute("data-type");
-      for (var i = 0; i < typeSelect.options.length; i++) {
-        if (typeSelect.options[i].text === v) { typeSelect.selectedIndex = i; break; }
-      }
+      if (a.dataset.type) checkRadio("type", a.dataset.type);
+      if (a.dataset.b2b) checkRadio("b2b", a.dataset.b2b);
+      var message = document.getElementById("f-message");
+      if (a.dataset.note && !message.value.trim()) message.value = a.dataset.note;
     });
   });
 
-  /* ---------- Formulaire : validation + envoi par messagerie ---------- */
-  var form = document.getElementById("contact-form");
+  /* ---------- Formulaire d'inscription : validation + envoi par messagerie ---------- */
   var errorBox = document.getElementById("form-error");
+  var thanks = document.getElementById("form-thanks");
+
+  function isValid(f) {
+    if (f.type === "radio") return !!form.querySelector('input[name="' + f.name + '"]:checked');
+    if (f.type === "checkbox") return f.checked;
+    var v = f.value.trim();
+    if (f.type === "email") return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+    if (f.type === "tel") return v.replace(/\D/g, "").length >= 8;
+    return v !== "";
+  }
+  function setInvalid(f, invalid) {
+    f.classList.toggle("is-invalid", invalid);
+    f.setAttribute("aria-invalid", String(invalid));
+  }
+  function clearInvalid(f) {
+    form.querySelectorAll('[name="' + f.name + '"]').forEach(function (el) { setInvalid(el, false); });
+  }
+  form.addEventListener("input", function (e) {
+    if (e.target.classList.contains("is-invalid") && isValid(e.target)) clearInvalid(e.target);
+  });
+
   form.addEventListener("submit", function (e) {
     e.preventDefault();
-    var fields = form.querySelectorAll("[required]");
+    thanks.hidden = true;
     var firstInvalid = null;
-    fields.forEach(function (f) {
-      var ok = f.value.trim() !== "" && (f.type !== "email" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(f.value.trim()));
-      f.classList.toggle("is-invalid", !ok);
-      f.setAttribute("aria-invalid", String(!ok));
+    form.querySelectorAll("[required]").forEach(function (f) {
+      var ok = isValid(f);
+      setInvalid(f, !ok);
       if (!ok && !firstInvalid) firstInvalid = f;
     });
     if (firstInvalid) {
-      errorBox.textContent = "Merci de renseigner votre nom et une adresse e-mail valide.";
+      errorBox.textContent = "Merci de compléter ou de corriger les champs signalés en rouge.";
       errorBox.hidden = false;
       firstInvalid.focus();
       return;
@@ -147,17 +171,35 @@
     errorBox.hidden = true;
 
     var d = new FormData(form);
-    var subject = "SILTRAG2027 — " + d.get("type") + " — " + d.get("nom");
-    var body =
-      "Profil : " + d.get("type") + "\n" +
-      "Nom : " + d.get("nom") + "\n" +
-      "Organisation : " + (d.get("organisation") || "-") + "\n" +
-      "E-mail : " + d.get("email") + "\n" +
-      "Téléphone : " + (d.get("telephone") || "-") + "\n\n" +
-      (d.get("message") || "");
+    function val(name) { return (d.get(name) || "").trim() || "-"; }
+    var subject = "Inscription SILTRAG 2027 — " + val("type") + " — " + val("nom");
+    var body = [
+      "SILTRAG 2027 — FORMULAIRE D’INSCRIPTION",
+      "",
+      "1. INFORMATIONS PERSONNELLES",
+      "Nom et prénom(s) : " + val("nom"),
+      "Téléphone / WhatsApp : " + val("telephone"),
+      "Adresse e-mail : " + val("email"),
+      "Pays : " + val("pays"),
+      "Fonction : " + val("fonction"),
+      "",
+      "2. INFORMATIONS PROFESSIONNELLES",
+      "Entreprise / Institution : " + val("organisation"),
+      "Secteur d’activité : " + val("secteur"),
+      "",
+      "3. PARTICIPATION",
+      "Type de participant : " + val("type"),
+      "Rencontres B2B : " + val("b2b"),
+      "Attentes ou observations : " + val("message"),
+      "",
+      "4. CONFIRMATION",
+      "Je confirme l’exactitude des informations fournies et souhaite participer au SILTRAG 2027."
+    ].join("\r\n");
     window.location.href = "mailto:" + CONTACT_EMAIL +
       "?subject=" + encodeURIComponent(subject) +
       "&body=" + encodeURIComponent(body);
+    thanks.hidden = false;
+    thanks.focus();
   });
 
   /* ---------- Année du pied de page ---------- */
