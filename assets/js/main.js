@@ -55,6 +55,27 @@
     sections.forEach(function (s) { spy.observe(s); });
   }
 
+  /* ---------- Petits objets animés : en mouvement seulement à l'écran ---------- */
+  var calme = window.matchMedia("(prefers-reduced-motion: reduce)");
+  if ("IntersectionObserver" in window) {
+    var objets = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) { entry.target.classList.toggle("is-anime", entry.isIntersecting); });
+    });
+    document.querySelectorAll(".objets").forEach(function (o) { objets.observe(o); });
+
+    // Logo animé : joué une fois à chaque passage, il s'arrête sur le logo complet
+    var film = document.getElementById("logo-anime");
+    new IntersectionObserver(function (entries) {
+      var visible = entries[entries.length - 1].isIntersecting;
+      if (!visible) { film.pause(); return; }
+      if (calme.matches) return;
+      film.muted = true;
+      film.currentTime = 0;
+      var lecture = film.play();
+      if (lecture) lecture.catch(function () { /* lecture refusée : l'image du logo reste affichée */ });
+    }, { threshold: 0.4 }).observe(film);
+  }
+
   /* ---------- Compte à rebours ---------- */
   var cd = {
     days: document.querySelector('[data-cd="days"]'),

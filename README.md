@@ -17,7 +17,8 @@ assets/js/main.js     Menu mobile, compte à rebours, onglets du programme, form
 assets/js/badge.js    Dessin du badge
 assets/js/verification.js  Vérification du badge
 assets/js/vendor/     Générateur de code QR (qrcode-generator 2.0.4, licence MIT)
-assets/img/           Logo, favicon et visuels
+assets/img/           Logo, favicon et visuels (objet-*.webp et mode-*.webp : petits objets animés)
+assets/video/         Logo animé du bandeau (sans son)
 ```
 
 ## Voir le site en local
