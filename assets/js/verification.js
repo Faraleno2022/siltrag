@@ -16,6 +16,10 @@
         result("verif--ko", "Badge non reconnu", "Ce code ne correspond à aucune inscription au SILTRAG 2027.");
         return;
       }
+      if (res.status === 410 && res.d.numero) {
+        result("verif--ko", "Badge annulé", "Le badge " + res.d.numero + " (" + res.d.nom + ") n’est plus valable. Orientez la personne vers l’accueil.");
+        return;
+      }
       if (res.status !== 200) throw new Error("statut " + res.status);
       var d = res.d;
       result("verif--ok", "✓ Badge authentique", "Comparez la photo et le nom avec la personne et son badge.");

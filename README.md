@@ -11,6 +11,7 @@ index.html            Page unique (accueil, salon, thème, programme, GLA, expos
 assets/css/style.css  Styles et responsive
 badge.html            Badge du participant, à télécharger ou imprimer
 verification.html     Page ouverte par le code QR du badge
+admin.php             Espace organisateur : liste, export Excel, annulation des badges (PHP)
 api/                  Inscriptions : enregistrement, e-mails, données du badge (PHP)
 assets/js/main.js     Menu mobile, compte à rebours, onglets du programme, formulaire
 assets/js/badge.js    Dessin du badge
@@ -34,7 +35,8 @@ Il faut un **hébergement avec PHP 8.0 ou plus**, l'extension `pdo_sqlite` (et d
 1. Créer la boîte `contact@siltrag.gn` chez l'hébergeur (SPF et DKIM activés, pour éviter les indésirables).
 2. Faire pointer `https://www.siltrag.gn` vers l'hébergement : cette adresse (`site_url` dans `api/config.php`) est inscrite dans les codes QR et les e-mails.
 3. Envoyer tous les fichiers dans le dossier public. Le site doit être en HTTPS.
-4. Faire une inscription d'essai, scanner le badge et vérifier la réception des deux e-mails.
+4. Choisir le mot de passe de l'espace organisateur : ouvrir `/admin.php` une première fois, puis créer le fichier `siltrag-data/mot-de-passe.txt` contenant seulement le mot de passe (10 caractères au moins). Il est remplacé par son empreinte à l'ouverture suivante de la page. Pour le changer ou en cas d'oubli, remplacer le contenu du fichier. Ne jamais mettre ce mot de passe dans le dépôt.
+5. Faire une inscription d'essai, scanner le badge et vérifier la réception des deux e-mails.
 
 Les inscriptions et les photos sont dans `siltrag-data/inscriptions.sqlite`, créé à côté du dossier public du site. Ce dossier contient des données personnelles : il ne doit pas être accessible depuis le web, et il faut le sauvegarder régulièrement. S'il est perdu, les badges déjà émis ne sont plus vérifiables.
 

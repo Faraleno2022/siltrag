@@ -8,7 +8,7 @@ if (!is_string($jeton) || !preg_match('/^[0-9a-f]{32}$/', $jeton)) {
     repondre(404, ['erreur' => 'Badge inconnu.']);
 }
 try {
-    $r = base()->prepare('SELECT id, cree_le, nom, pays, fonction, organisation, type, photo FROM inscriptions WHERE jeton = ?');
+    $r = base()->prepare('SELECT id, cree_le, nom, pays, fonction, organisation, type, photo, annule_le FROM inscriptions WHERE jeton = ?');
     $r->execute([$jeton]);
     $b = $r->fetch();
 } catch (Throwable $e) {
@@ -17,6 +17,9 @@ try {
 }
 if (!$b) {
     repondre(404, ['erreur' => 'Badge inconnu.']);
+}
+if ($b['annule_le'] !== null) {
+    repondre(410, ['erreur' => 'Badge annulé.', 'numero' => numero((int) $b['id']), 'nom' => $b['nom']]);
 }
 repondre(200, [
     'numero' => numero((int) $b['id']),

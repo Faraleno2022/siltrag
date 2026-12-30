@@ -46,8 +46,14 @@ function base(): PDO
         nom TEXT NOT NULL, telephone TEXT NOT NULL, email TEXT NOT NULL, pays TEXT NOT NULL,
         fonction TEXT NOT NULL, organisation TEXT NOT NULL, secteur TEXT NOT NULL,
         type TEXT NOT NULL, b2b TEXT NOT NULL, message TEXT NOT NULL,
-        photo BLOB NOT NULL
+        photo BLOB NOT NULL,
+        annule_le INTEGER
     )');
+    // Base créée avant l'ajout de l'annulation des badges.
+    $colonnes = $pdo->query('PRAGMA table_info(inscriptions)')->fetchAll(PDO::FETCH_COLUMN, 1);
+    if (!in_array('annule_le', $colonnes, true)) {
+        $pdo->exec('ALTER TABLE inscriptions ADD COLUMN annule_le INTEGER');
+    }
     return $pdo;
 }
 
