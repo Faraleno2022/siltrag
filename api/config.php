@@ -5,9 +5,9 @@ return [
     // Elle doit exister sur l'hébergement, sinon les e-mails risquent d'arriver en indésirables.
     'email' => 'contact@siltrag.gn',
 
-    // Adresse complète du site, ex. 'https://www.siltrag.gn'. Vide = détectée automatiquement.
-    // À renseigner une fois le domaine définitif : elle est inscrite dans le code QR des badges.
-    'site_url' => '',
+    // Adresse définitive du site, inscrite dans le code QR des badges et les e-mails.
+    // Ne pas la changer après l'ouverture des inscriptions. Vide = détectée automatiquement.
+    'site_url' => 'https://www.siltrag.gn',
 
     // Dossier des inscriptions et des photos. Il doit rester HORS du dossier public du site.
     'dossier_donnees' => dirname(__DIR__, 2) . '/siltrag-data',
