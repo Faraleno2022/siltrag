@@ -1,6 +1,6 @@
 # SILTRAG2027 — Site officiel
 
-Site vitrine du **Salon International de la Logistique et du Transport de Guinée (SILTRAG2027)** et des **Guinea Logistic Awards (GLA2027)**, du 24 au 27 mars 2027 à Conakry.
+Site vitrine du **Salon International de la Logistique et du Transport de Guinée (SILTRAG2027)** et des **Guinea Logistic Awards (GLA2027)**, du 21 au 24 avril 2027 à Conakry.
 
 Site HTML, CSS et JavaScript, sans étape de compilation. Les inscriptions en ligne (badge, code QR, e-mails) utilisent en plus quelques scripts PHP.
 

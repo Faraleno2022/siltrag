@@ -1,7 +1,7 @@
 /* SILTRAG2027 — dessin du badge (format A6, 300 ppp) à partir de l'inscription enregistrée */
 (function () {
   "use strict";
-  var DATES = "24 – 27 mars 2027 · Conakry";
+  var DATES = "21 – 24 avril 2027 · Conakry";
   var COULEURS = {
     "Visiteur": "#1560c0", "Professionnel": "#323b6f", "Entreprise": "#0f7c8a", "Institution": "#8a1f2d",
     "Exposant": "#0a7a42", "Partenaire": "#8a6a1f", "Média": "#6b2fa0"
