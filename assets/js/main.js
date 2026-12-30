@@ -60,20 +60,28 @@
   if ("IntersectionObserver" in window) {
     var objets = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) { entry.target.classList.toggle("is-anime", entry.isIntersecting); });
-    });
+    }, { rootMargin: "0px 0px -12% 0px" });
     document.querySelectorAll(".objets").forEach(function (o) { objets.observe(o); });
 
-    // Logo animé : joué une fois à chaque passage, il s'arrête sur le logo complet
+    // Logo animé : relancé à chaque passage
     var film = document.getElementById("logo-anime");
+    var filmVisible = false;
     new IntersectionObserver(function (entries) {
       var visible = entries[entries.length - 1].isIntersecting;
-      if (!visible) { film.pause(); return; }
+      if (!visible) { filmVisible = false; film.pause(); return; }
       if (calme.matches) return;
       film.muted = true;
       film.currentTime = 0;
       var lecture = film.play();
       if (lecture) lecture.catch(function () { /* lecture refusée : l'image du logo reste affichée */ });
+      filmVisible = true;
     }, { threshold: 0.4 }).observe(film);
+    // puis rejoué tant qu'il est à l'écran, après une pause sur le logo
+    film.addEventListener("ended", function () {
+      setTimeout(function () { if (filmVisible && film.ended) film.play().catch(function () {}); }, 3000);
+    });
+  } else {
+    document.querySelectorAll(".objets").forEach(function (o) { o.classList.add("is-anime"); });
   }
 
   /* ---------- Compte à rebours ---------- */
