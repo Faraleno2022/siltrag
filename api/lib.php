@@ -3,6 +3,12 @@
 declare(strict_types=1);
 
 const TYPES = ['Visiteur', 'Professionnel', 'Entreprise', 'Institution', 'Exposant', 'Partenaire', 'Média'];
+const SESSION = 'siltrag_admin';
+const MDP_MIN = 10;
+const ROLES = [ // inactivité avant déconnexion : 2 h, ou une journée de salon pour l'équipe
+    'admin' => ['variable' => 'SILTRAG_MDP_ADMIN', 'inactivite' => 7200],
+    'equipe' => ['variable' => 'SILTRAG_CODE_EQUIPE', 'inactivite' => 50400],
+];
 
 ini_set('display_errors', '0');
 
@@ -54,7 +60,70 @@ function base(): PDO
     if (!in_array('annule_le', $colonnes, true)) {
         $pdo->exec('ALTER TABLE inscriptions ADD COLUMN annule_le INTEGER');
     }
+    $pdo->exec('CREATE TABLE IF NOT EXISTS entrees (
+        inscription_id INTEGER NOT NULL,
+        jour TEXT NOT NULL,
+        le INTEGER NOT NULL,
+        PRIMARY KEY (inscription_id, jour)
+    )');
     return $pdo;
+}
+
+/** Heure de l'entrée d'aujourd'hui, ou null. Conakry est à l'heure GMT. */
+function entree_du_jour(PDO $pdo, int $id): ?string
+{
+    $r = $pdo->prepare('SELECT le FROM entrees WHERE inscription_id = ? AND jour = ?');
+    $r->execute([$id, gmdate('Y-m-d')]);
+    $le = $r->fetchColumn();
+    return $le === false ? null : gmdate('c', (int) $le);
+}
+
+/** Adresse du visiteur. Derrière Render, REMOTE_ADDR est celle du proxy, commune à tous. */
+function adresse_ip(): string
+{
+    if (getenv('RENDER')) {
+        $ip = $_SERVER['HTTP_CF_CONNECTING_IP'] ?? trim(explode(',', $_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')[0]);
+        if (filter_var($ip, FILTER_VALIDATE_IP)) {
+            return $ip;
+        }
+    }
+    return (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+}
+
+/* ---------- Connexion de l'organisation (admin) et de l'équipe d'accueil (equipe) ---------- */
+/** Mot de passe d'un rôle, ou '' s'il est absent ou trop court. */
+function mot_de_passe(string $role): string
+{
+    $mdp = trim((string) getenv(ROLES[$role]['variable']));
+    return strlen($mdp) >= MDP_MIN ? $mdp : '';
+}
+
+function ouvrir_session(): void
+{
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
+    $duree = max(array_column(ROLES, 'inactivite'));
+    session_name(SESSION);
+    session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Strict', 'cookie_secure' => $https,
+        'use_strict_mode' => true, 'gc_maxlifetime' => $duree, 'cookie_lifetime' => $duree]);
+}
+
+/** 'admin', 'equipe' ou '' (visiteur). Changer un mot de passe déconnecte ceux qui l'utilisaient. */
+function role_connecte(): string
+{
+    if (session_status() !== PHP_SESSION_ACTIVE) {
+        if (empty($_COOKIE[SESSION])) {
+            return '';
+        }
+        ouvrir_session();
+    }
+    $role = $_SESSION['role'] ?? '';
+    if (!isset(ROLES[$role]) || mot_de_passe($role) === ''
+        || !hash_equals(hash('sha256', mot_de_passe($role)), $_SESSION['cle'])
+        || time() - $_SESSION['vu'] >= ROLES[$role]['inactivite']) {
+        return '';
+    }
+    $_SESSION['vu'] = time();
+    return $role;
 }
 
 function numero(int $id): string
@@ -87,20 +156,48 @@ function longueur(string $texte): int
 function envoyer_mail(string $a, string $sujet, string $texte, string $repondre_a): bool
 {
     $de = config()['email'];
-    $entetes = [
-        'From' => 'SILTRAG 2027 <' . $de . '>',
-        'Reply-To' => $repondre_a,
-        'MIME-Version' => '1.0',
-        'Content-Type' => 'text/plain; charset=UTF-8',
-        'Content-Transfer-Encoding' => 'base64',
-    ];
+    $mdp = (string) getenv('SMTP_MDP');
+    if ($mdp === '') {
+        error_log('SILTRAG e-mail : variable SMTP_MDP absente.');
+        return false;
+    }
     $sujet = implode("\r\n ", array_map(
         fn ($m) => '=?UTF-8?B?' . base64_encode($m) . '?=',
         decouper($sujet, 40)
     ));
-    $corps = rtrim(chunk_split(base64_encode($texte)));
-    // Certains hébergeurs refusent l'option -f : nouvel essai sans elle.
-    return @mail($a, $sujet, $corps, $entetes, '-f' . $de) || @mail($a, $sujet, $corps, $entetes);
+    $message = implode("\r\n", [
+        'Date: ' . gmdate('D, d M Y H:i:s') . ' +0000',
+        'Message-ID: <' . bin2hex(random_bytes(16)) . strrchr($de, '@') . '>',
+        "From: SILTRAG 2027 <$de>",
+        "To: $a",
+        "Reply-To: $repondre_a",
+        "Subject: $sujet",
+        'MIME-Version: 1.0',
+        'Content-Type: text/plain; charset=UTF-8',
+        'Content-Transfer-Encoding: base64',
+        '',
+        chunk_split(base64_encode($texte)),
+    ]);
+    $flux = fopen('php://temp', 'r+');
+    fwrite($flux, $message);
+    rewind($flux);
+    $c = curl_init(config()['smtp']);
+    curl_setopt_array($c, [
+        CURLOPT_USERNAME => $de,
+        CURLOPT_PASSWORD => $mdp,
+        CURLOPT_MAIL_FROM => "<$de>",
+        CURLOPT_MAIL_RCPT => ["<$a>"],
+        CURLOPT_UPLOAD => true,
+        CURLOPT_READFUNCTION => fn ($c, $f, int $n) => (string) fread($flux, $n),
+        CURLOPT_RETURNTRANSFER => true,
+        CURLOPT_CONNECTTIMEOUT => 10,
+        CURLOPT_TIMEOUT => 20,
+    ]);
+    $ok = curl_exec($c) !== false;
+    if (!$ok) {
+        error_log('SILTRAG e-mail : ' . curl_error($c));
+    }
+    return $ok;
 }
 
 /** Découpe un texte UTF-8 en morceaux de $n octets au plus, sans couper un caractère. */

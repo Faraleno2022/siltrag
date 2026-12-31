@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: siltrag-inscriptions
+    runtime: docker
+    plan: 0.5c-512mb
+    region: frankfurt
+    branch: main
+    healthCheckPath: /api/inscription.php
+    disk:
+      name: siltrag-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      # Valeurs demandées par Render à la création, jamais écrites dans ce dépôt.
+      - key: SMTP_MDP
+        sync: false
+      - key: SILTRAG_MDP_ADMIN
+        sync: false
+      - key: SILTRAG_CODE_EQUIPE
+        sync: false

@@ -2,7 +2,7 @@
 (function () {
   "use strict";
 
-  var CONTACT_EMAIL = "contact@siltrag.gn";
+  var CONTACT_EMAIL = "contact@siltrag.com";
   // Ouverture officielle : mercredi 21 avril 2027, 08h00 heure de Conakry (GMT+0)
   var OPENING = Date.UTC(2027, 3, 21, 8, 0, 0);
 

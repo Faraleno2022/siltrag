@@ -8,9 +8,12 @@ if (!is_string($jeton) || !preg_match('/^[0-9a-f]{32}$/', $jeton)) {
     repondre(404, ['erreur' => 'Badge inconnu.']);
 }
 try {
-    $r = base()->prepare('SELECT id, cree_le, nom, pays, fonction, organisation, type, photo, annule_le FROM inscriptions WHERE jeton = ?');
+    $pdo = base();
+    $r = $pdo->prepare('SELECT id, cree_le, nom, pays, fonction, organisation, type, photo, annule_le FROM inscriptions WHERE jeton = ?');
     $r->execute([$jeton]);
     $b = $r->fetch();
+    // L'état d'entrée n'est donné qu'à l'équipe connectée.
+    $controle = $b && role_connecte() !== '' ? ['entree' => entree_du_jour($pdo, (int) $b['id'])] : null;
 } catch (Throwable $e) {
     error_log('SILTRAG badge : ' . $e->getMessage());
     repondre(500, ['erreur' => 'Le service est momentanément indisponible.']);
@@ -30,5 +33,6 @@ repondre(200, [
     'organisation' => $b['organisation'],
     'type' => $b['type'],
     'photo' => 'data:image/jpeg;base64,' . base64_encode($b['photo']),
+    'controle' => $controle,
     'verification' => url_site() . "/verification.html?t=$jeton",
 ]);

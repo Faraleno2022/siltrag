@@ -86,7 +86,7 @@ if ($invalides) {
 /* ---------- Enregistrement ---------- */
 $url = url_site();
 $jeton = bin2hex(random_bytes(16));
-$connexion = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+$connexion = adresse_ip();
 try {
     $pdo->exec('BEGIN IMMEDIATE');
     $compter = function (string $colonne, string $valeur) use ($pdo): int {

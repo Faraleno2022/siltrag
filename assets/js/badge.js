@@ -124,7 +124,7 @@
   fetch("api/badge.php?t=" + encodeURIComponent(token), { cache: "no-store" })
     .then(function (r) {
       if (r.status === 404) { fail("Badge introuvable", "Ce lien ne correspond à aucune inscription. Utilisez le lien reçu par e-mail."); return null; }
-      if (r.status === 410) { fail("Badge annulé", "Ce badge n’est plus valable. Pour toute question, écrivez à contact@siltrag.gn."); return null; }
+      if (r.status === 410) { fail("Badge annulé", "Ce badge n’est plus valable. Pour toute question, écrivez à contact@siltrag.com."); return null; }
       if (!r.ok) throw new Error("statut " + r.status);
       return r.json();
     })

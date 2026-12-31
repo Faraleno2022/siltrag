@@ -653,6 +653,9 @@ button { font: inherit; cursor: pointer; }
 .verif { background: var(--white); border-radius: 18px; box-shadow: var(--shadow); padding: 1.8rem 1.4rem; border-top: 8px solid var(--muted); }
 .verif--ok { border-color: #0a8f4d; }
 .verif--ok h1 { color: #0a7a42; }
+.verif--deja { border-color: #e08a00; background: #fff8ec; }
+.verif--deja h1 { color: #9a5b00; }
+.verif .btn--block { margin-top: 1rem; }
 .verif--ko { border-color: #d64545; }
 .verif--ko h1 { color: #c03333; }
 .verif__photo { width: 180px; aspect-ratio: 4/5; object-fit: cover; border-radius: 12px; margin: 1.2rem auto; }

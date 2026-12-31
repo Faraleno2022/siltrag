@@ -1,14 +1,13 @@
 <?php
 /* Administration des inscriptions : liste, export pour Excel, annulation des badges.
-   Le mot de passe est dans siltrag-data/mot-de-passe.txt, sur le serveur, jamais dans ce dépôt. */
+   Le code d'équipe n'y donne accès qu'au contrôle des entrées. Les deux mots de passe sont dans les
+   variables d'environnement du serveur, jamais dans ce dépôt. */
 declare(strict_types=1);
 require __DIR__ . '/api/lib.php';
 
 const PAR_PAGE = 50;
-const INACTIVITE = 7200;       // déconnexion après 2 h sans action
 const ESSAIS_MAX = 8;          // mots de passe erronés par connexion internet...
 const ESSAIS_DUREE = 900;      // ...en 15 minutes
-const MDP_MIN = 10;
 
 header('Cache-Control: no-store');
 header('X-Robots-Tag: noindex, nofollow');
@@ -39,7 +38,7 @@ function haut(string $titre, string $classe = ''): void
   <title><?= h($titre) ?> — SILTRAG2027</title>
   <link rel="icon" type="image/png" href="assets/img/favicon-64.png">
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&amp;family=Source+Sans+3:wght@400;500;600&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css?v=2026123004">
+  <link rel="stylesheet" href="assets/css/style.css?v=2026123101">
 </head>
 <body class="badge-page admin <?= h($classe) ?>">
   <header class="badge-page__header"><a href="index.html"><img src="assets/img/logo-siltrag-blanc.png" alt="SILTRAG — accueil" width="996" height="334"></a></header>
@@ -71,9 +70,7 @@ try {
     bas();
 }
 
-$https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https';
-session_name('siltrag_admin');
-session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Strict', 'cookie_secure' => $https, 'use_strict_mode' => true]);
+ouvrir_session();
 $_SESSION['csrf'] ??= bin2hex(random_bytes(16));
 
 $post = $_SERVER['REQUEST_METHOD'] === 'POST';
@@ -83,81 +80,77 @@ if ($post && !hash_equals($_SESSION['csrf'], champ($_POST, 'csrf'))) {
 }
 $csrf = '<input type="hidden" name="csrf" value="' . h($_SESSION['csrf']) . '">';
 
-/* ---------- Mot de passe ---------- */
-$fichier = config()['dossier_donnees'] . '/mot-de-passe.txt';
-$secret = is_file($fichier) ? trim((string) file_get_contents($fichier), " \t\r\n\0\x0B\u{FEFF}") : '';
-$chiffre = (password_get_info($secret)['algo'] ?? null) !== null;
-if ($secret !== '' && !$chiffre && strlen($secret) >= MDP_MIN) {
-    // Mot de passe déposé en clair : il est aussitôt remplacé par son empreinte.
-    $empreinte = password_hash($secret, PASSWORD_DEFAULT);
-    if (@file_put_contents($fichier, $empreinte . "\n", LOCK_EX) === false) {
-        error_log('SILTRAG admin : mot-de-passe.txt ne peut pas être protégé (droits d’écriture).');
-    }
-    @chmod($fichier, 0600);
-    $secret = $empreinte;
-    $chiffre = true;
-}
-if (!$chiffre) {
-    unset($_SESSION['admin']);
-    haut('Administration', 'admin--login'); ?>
-    <div class="admin__card">
-      <h1>Choisir le mot de passe</h1>
-      <?php if ($secret !== ''): ?><p class="admin__ko">Le mot de passe déposé est trop court : il faut au moins <?= MDP_MIN ?> caractères.</p><?php endif ?>
-      <ol>
-        <li>Ouvrez le gestionnaire de fichiers de votre hébergement.</li>
-        <li>Dans le dossier <code>siltrag-data</code>, à côté du dossier public du site, créez le fichier <code>mot-de-passe.txt</code>.</li>
-        <li>Écrivez-y seulement votre mot de passe (<?= MDP_MIN ?> caractères au moins), puis enregistrez.</li>
-        <li>Rechargez cette page : le mot de passe sera aussitôt chiffré dans le fichier.</li>
-      </ol>
-    </div>
-<?php bas();
-}
-
 /* ---------- Connexion ---------- */
-$cle = hash('sha256', $secret); // changer le mot de passe déconnecte tout le monde
-$connecte = ($_SESSION['admin'] ?? '') === $cle && time() - ($_SESSION['vu'] ?? 0) < INACTIVITE;
-if (!$connecte) {
+$role = role_connecte();
+// Badge scanné avant la connexion : l'agent y revient ensuite.
+$jeton = champ($post ? $_POST : $_GET, 't');
+$jeton = preg_match('/^[0-9a-f]{32}$/', $jeton) ? $jeton : '';
+if ($role === '') {
     $erreur = '';
     if ($action === 'connexion') {
-        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
+        $ip = adresse_ip();
         $pdo->prepare('DELETE FROM essais_admin WHERE le < ?')->execute([time() - ESSAIS_DUREE]);
         // L'essai est compté avant la vérification, pour que des envois simultanés ne passent pas la limite.
         $pdo->prepare('INSERT INTO essais_admin (connexion, le) VALUES (?, ?)')->execute([$ip, time()]);
         $r = $pdo->prepare('SELECT COUNT(*) FROM essais_admin WHERE connexion = ?');
         $r->execute([$ip]);
-        $mdp = $_POST['mot_de_passe'] ?? '';
         if ((int) $r->fetchColumn() > ESSAIS_MAX) {
             http_response_code(429);
             $erreur = 'Trop d’essais. Réessayez dans 15 minutes.';
-        } elseif (is_string($mdp) && password_verify(trim($mdp), $secret)) {
-            $pdo->prepare('DELETE FROM essais_admin WHERE connexion = ?')->execute([$ip]);
-            session_regenerate_id(true);
-            $_SESSION = ['admin' => $cle, 'vu' => time(), 'csrf' => bin2hex(random_bytes(16))];
-            rediriger();
         } else {
+            $mdp = champ($_POST, 'mot_de_passe');
+            foreach (array_keys(ROLES) as $candidat) {
+                $attendu = mot_de_passe($candidat);
+                if ($attendu !== '' && hash_equals($attendu, $mdp)) {
+                    $pdo->prepare('DELETE FROM essais_admin WHERE connexion = ?')->execute([$ip]);
+                    session_regenerate_id(true);
+                    $_SESSION = ['role' => $candidat, 'cle' => hash('sha256', $attendu), 'vu' => time(), 'csrf' => bin2hex(random_bytes(16))];
+                    if ($jeton !== '') {
+                        header("Location: verification.html?t=$jeton", true, 303);
+                        exit;
+                    }
+                    rediriger();
+                }
+            }
             http_response_code(403);
             $erreur = 'Mot de passe incorrect.';
         }
     }
     haut('Administration', 'admin--login'); ?>
     <div class="admin__card">
-      <h1>Administration</h1>
+      <h1>Espace organisateur</h1>
+      <?php if (mot_de_passe('admin') === ''): ?><p class="admin__ko">Le mot de passe de l’organisation n’est pas configuré : définissez <code>SILTRAG_MDP_ADMIN</code> sur le serveur (<?= MDP_MIN ?> caractères au moins).</p><?php endif ?>
       <form method="post" action="admin.php">
         <?= $csrf ?>
-        <input type="hidden" name="action" value="connexion">
-        <label>Mot de passe<input type="password" name="mot_de_passe" required autofocus autocomplete="current-password"></label>
+        <input type="hidden" name="action" value="connexion"><input type="hidden" name="t" value="<?= h($jeton) ?>">
+        <label>Mot de passe ou code d’équipe<input type="password" name="mot_de_passe" required autofocus autocomplete="current-password"></label>
         <?php if ($erreur !== ''): ?><p class="admin__ko" role="alert"><?= h($erreur) ?></p><?php endif ?>
         <button class="btn btn--accent">Se connecter</button>
       </form>
     </div>
 <?php bas();
 }
-$_SESSION['vu'] = time();
 
 if ($action === 'deconnexion') {
     $_SESSION = [];
     session_destroy();
     rediriger();
+}
+
+/* ---------- Équipe d'accueil : contrôle des entrées seulement ---------- */
+if ($role !== 'admin') {
+    haut('Contrôle des entrées', 'admin--login'); ?>
+    <div class="admin__card">
+      <h1>Contrôle des entrées</h1>
+      <p class="admin__ok">Ce téléphone est prêt.</p>
+      <ol>
+        <li>Ouvrez l’appareil photo et visez le code QR du badge.</li>
+        <li>Touchez le lien affiché.</li>
+        <li>Comparez la photo, puis touchez « Valider l’entrée ».</li>
+      </ol>
+      <form method="post" action="admin.php"><?= $csrf ?><button class="admin__link" name="action" value="deconnexion">Se déconnecter</button></form>
+    </div>
+<?php bas();
 }
 
 /* ---------- Filtres ---------- */
